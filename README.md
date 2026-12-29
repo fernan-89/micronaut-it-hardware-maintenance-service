@@ -16,13 +16,13 @@ Requesters authenticate like any other platform user (`REQUESTER` role, party-au
 file and track their own tickets self-service, scoped to only their own work and never seeing
 staff-internal notes (ADR-032) — the same routes an operator uses, not a separate public API.
 
-Built with Java 21 and Micronaut 4.4.2 on a strict Hexagonal Architecture and a fully reactive
+Built with Java 25 and Micronaut 5 on a strict Hexagonal Architecture and a fully reactive
 stack (Project Reactor, reactive MongoDB driver).
 
 ## Technology Stack
 
-* **Runtime:** Java 21 LTS
-* **Framework:** Micronaut 4.4.2 (AOT optimized, reflection-free DI and Serde)
+* **Runtime:** Java 25 LTS
+* **Framework:** Micronaut 5 (AOT optimized, reflection-free DI and Serde)
 * **Reactive Engine:** Project Reactor (Mono / Flux)
 * **Persistence:** Reactive MongoDB (`thinklab_hardware_maintenance_db`, collection `work_orders`), BSON UUID standard representation, compound `(organisationId, status, requesterId)` index
 * **Events:** kit outbox + NATS JetStream (`thinklab.events.enabled`) — publishes `repair-started`/`repair-completed` so IT Asset Registry can move the affected Asset into/out of `MAINTENANCE` (ADR-034)
