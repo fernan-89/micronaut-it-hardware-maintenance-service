@@ -1,5 +1,7 @@
 package com.thinklab.domain.exception;
 
+import com.thinklab.kit.domain.BusinessException;
+
 /**
  * Domain Exception: Indicates an illegal lifecycle transition on a
  * {@link com.thinklab.domain.model.WorkOrder} (for example, starting repair on a ticket that has not
