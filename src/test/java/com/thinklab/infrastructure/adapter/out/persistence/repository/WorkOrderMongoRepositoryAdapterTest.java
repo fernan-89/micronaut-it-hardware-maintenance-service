@@ -17,6 +17,7 @@ import com.thinklab.domain.model.WorkOrder.WorkOrderStatus;
 import com.thinklab.domain.model.WorkOrder.WorkOrderType;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.WorkOrderDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.WorkOrderDocument.WorkOrderPersistenceMapper;
+import com.thinklab.kit.data.ServiceDatabase;
 import org.bson.BsonObjectId;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -33,7 +34,6 @@ import reactor.test.StepVerifier;
 import java.time.Instant;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
@@ -59,7 +59,7 @@ class WorkOrderMongoRepositoryAdapterTest {
         lenient().when(mongoClient.getDatabase("thinklab_hardware_maintenance_db")).thenReturn(mongoDatabase);
         lenient().when(mongoDatabase.getCollection("work_orders", WorkOrderDocument.class)).thenReturn(mongoCollection);
         lenient().when(mongoCollection.withCodecRegistry(any())).thenReturn(mongoCollection);
-        adapter = new WorkOrderMongoRepositoryAdapter(mongoClient, "mongodb://localhost:27017/thinklab_hardware_maintenance_db");
+        adapter = new WorkOrderMongoRepositoryAdapter(new ServiceDatabase(mongoClient, "mongodb://localhost:27017/thinklab_hardware_maintenance_db"));
 
         workOrderId = UUID.randomUUID();
         organisationId = UUID.randomUUID();
@@ -69,14 +69,12 @@ class WorkOrderMongoRepositoryAdapterTest {
     }
 
     @Test
-    @DisplayName("the database falls back to the default name when the URI has none")
-    void databaseFallback() {
-        lenient().when(mongoClient.getDatabase("thinklab_hardware_maintenance_db")).thenReturn(mongoDatabase);
-        WorkOrderMongoRepositoryAdapter fallbackAdapter = new WorkOrderMongoRepositoryAdapter(mongoClient, "mongodb://localhost:27017");
+    @DisplayName("a create answers what it stored")
+    void createAnswersWhatItStored() {
         when(mongoCollection.insertOne(any(WorkOrderDocument.class)))
                 .thenReturn(Mono.just(InsertOneResult.acknowledged(new BsonObjectId(new ObjectId()))));
 
-        StepVerifier.create(fallbackAdapter.create(workOrder)).expectNext(workOrder).verifyComplete();
+        StepVerifier.create(adapter.create(workOrder)).expectNext(workOrder).verifyComplete();
     }
 
     @Test

@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The WorkOrder aggregate through {@link WorkOrderRepository} against a real MongoDB: every granular
  * update, tenant/requester-scoped filtering, not-found handling, the database taken from
- * {@code mongodb.uri}, and the compound index {@link com.thinklab.infrastructure.adapter.out.persistence.repository.WorkOrderIndexInitializer}
+ * {@code mongodb.uri}, and the compound index the kit
  * creates at startup.
  */
 @MicronautTest(packages = "com.thinklab", transactional = false)
