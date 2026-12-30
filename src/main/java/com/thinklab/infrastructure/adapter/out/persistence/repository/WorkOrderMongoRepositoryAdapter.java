@@ -19,12 +19,15 @@ import com.thinklab.infrastructure.adapter.out.persistence.entity.WorkOrderDocum
 import com.thinklab.infrastructure.adapter.out.persistence.entity.WorkOrderDocument.PartDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.WorkOrderDocument.RmaDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.WorkOrderDocument.WorkOrderPersistenceMapper;
+import com.thinklab.kit.data.ListOrder;
+import com.thinklab.kit.data.MongoPages;
 import com.thinklab.kit.data.ServiceDatabase;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import jakarta.inject.Singleton;
 import org.bson.conversions.Bson;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
@@ -42,6 +45,7 @@ public class WorkOrderMongoRepositoryAdapter implements WorkOrderRepository {
 
     private static final Logger log = LoggerFactory.getLogger(WorkOrderMongoRepositoryAdapter.class);
     static final String COLLECTION_NAME = "work_orders";
+    static final ListOrder<WorkOrderDocument> NEWEST_FIRST = ListOrder.descending("createdAt", WorkOrderDocument::getCreatedAt, WorkOrderDocument::getId);
     private static final String FIELD_ID = "_id";
     private static final String FIELD_UPDATED_AT = "updatedAt";
     private static final String FIELD_AUDIT_TRAIL = "auditTrail";
@@ -71,7 +75,7 @@ public class WorkOrderMongoRepositoryAdapter implements WorkOrderRepository {
     }
 
     @Override
-    public Flux<WorkOrder> findAllByOrganisationId(UUID organisationId, WorkOrderStatus status, UUID requesterId) {
+    public Mono<Page<WorkOrder>> findAllByOrganisationId(UUID organisationId, WorkOrderStatus status, UUID requesterId, PageRequest part) {
         List<Bson> filters = new ArrayList<>();
         filters.add(Filters.eq("organisationId", organisationId));
         if (status != null) {
@@ -81,8 +85,7 @@ public class WorkOrderMongoRepositoryAdapter implements WorkOrderRepository {
             filters.add(Filters.eq("requesterId", requesterId));
         }
 
-        return Flux.from(getCollection().find(Filters.and(filters)))
-                .map(WorkOrderPersistenceMapper::toDomain);
+        return MongoPages.read(getCollection(), Filters.and(filters), NEWEST_FIRST, part, FIELD_AUDIT_TRAIL, "comments").map(page -> page.map(WorkOrderPersistenceMapper::toDomain));
     }
 
     @Override

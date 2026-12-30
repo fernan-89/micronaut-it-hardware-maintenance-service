@@ -8,21 +8,21 @@ import com.thinklab.domain.model.WorkOrder.WorkOrderStatus;
 import com.thinklab.domain.model.WorkOrder.WorkOrderType;
 import com.thinklab.domain.repository.WorkOrderRepository;
 import com.thinklab.kit.domain.HashServicePort;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
@@ -140,14 +140,14 @@ class WorkOrderCreationAndRetrievalUseCaseTest {
     @Test
     @DisplayName("retrieveAll: a REQUESTER is always filtered to their own tickets; an OPERATOR is not")
     void retrieveAllScoping() {
-        when(workOrderRepository.findAllByOrganisationId(eq(organisationId), any(), any())).thenReturn(Flux.just(newWorkOrder()));
+        when(workOrderRepository.findAllByOrganisationId(eq(organisationId), any(), any(), any())).thenReturn(Mono.just(new Page<>(List.of(newWorkOrder()), null)));
         RetrieveWorkOrdersUseCase useCase = new RetrieveWorkOrdersUseCase(workOrderRepository);
 
-        StepVerifier.create(useCase.execute(organisationId, WorkOrderStatus.REQUESTED, requesterId.toString(), "REQUESTER")).expectNextCount(1).verifyComplete();
-        verify(workOrderRepository).findAllByOrganisationId(organisationId, WorkOrderStatus.REQUESTED, requesterId);
+        StepVerifier.create(useCase.execute(organisationId, WorkOrderStatus.REQUESTED, requesterId.toString(), "REQUESTER", PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
+        verify(workOrderRepository).findAllByOrganisationId(organisationId, WorkOrderStatus.REQUESTED, requesterId, PageRequest.first());
 
-        StepVerifier.create(useCase.execute(organisationId, null, EXECUTOR, "OPERATOR")).expectNextCount(1).verifyComplete();
-        verify(workOrderRepository).findAllByOrganisationId(organisationId, null, null);
+        StepVerifier.create(useCase.execute(organisationId, null, EXECUTOR, "OPERATOR", PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
+        verify(workOrderRepository).findAllByOrganisationId(organisationId, null, null, PageRequest.first());
     }
 
     // --- UpdateWorkOrderUseCase ---

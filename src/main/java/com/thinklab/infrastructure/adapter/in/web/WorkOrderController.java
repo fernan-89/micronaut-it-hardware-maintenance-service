@@ -25,7 +25,10 @@ import com.thinklab.application.usecase.TriageWorkOrderUseCase;
 import com.thinklab.application.usecase.UpdateWorkOrderUseCase;
 import com.thinklab.application.usecase.VendorReturnedUseCase;
 import com.thinklab.domain.model.WorkOrder.WorkOrderStatus;
+import com.thinklab.kit.page.PageRequest;
+import com.thinklab.kit.web.PageResponse;
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.annotation.Body;
@@ -137,17 +140,23 @@ public class WorkOrderController {
         return retrieveWorkOrderUseCase.execute(id, UUID.fromString(tenantId), executor, role).map(HttpResponse::ok);
     }
 
-    /** Behavior Qualifier: {@code retrieve} (collection). Lists WorkOrders scoped to a tenant. */
+    /**
+     * Behavior Qualifier: {@code retrieve} (collection). Lists WorkOrders scoped to a tenant. Newest first, {@code limit} at a time (100, at
+     * most 500), with the next part in the {@code Link} header (kit ADR-018).
+     */
     @Get("/retrieve")
-    public Mono<List<WorkOrderResponse>> retrieveAll(
+    public Mono<HttpResponse<List<WorkOrderResponse>>> retrieveAll(
+            HttpRequest<?> request,
             @Header(TENANT_HEADER) @NotBlank String tenantId,
             @Header(EXECUTOR_HEADER) @NotBlank String executor,
             @Header(ROLE_HEADER) @Nullable String role,
-            @QueryValue @Nullable WorkOrderStatus status
+            @QueryValue @Nullable WorkOrderStatus status,
+            @QueryValue @Nullable Integer limit,
+            @QueryValue @Nullable String cursor
     ) {
         log.info("[ACTION: RETRIEVE_WORKORDERS] Received request to list WorkOrders for organisation: {} status: {}", tenantId, status);
 
-        return Mono.defer(() -> retrieveWorkOrdersUseCase.execute(UUID.fromString(tenantId), status, executor, role).collectList());
+        return Mono.defer(() -> retrieveWorkOrdersUseCase.execute(UUID.fromString(tenantId), status, executor, role, PageRequest.of(limit, cursor))).map(page -> PageResponse.of(request, page));
     }
 
     /** Behavior Qualifier: {@code update}. Updates basic WorkOrder info. */

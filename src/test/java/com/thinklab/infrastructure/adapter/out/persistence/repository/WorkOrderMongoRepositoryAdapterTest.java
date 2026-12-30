@@ -18,6 +18,8 @@ import com.thinklab.domain.model.WorkOrder.WorkOrderType;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.WorkOrderDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.WorkOrderDocument.WorkOrderPersistenceMapper;
 import com.thinklab.kit.data.ServiceDatabase;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import org.bson.BsonObjectId;
 import org.bson.conversions.Bson;
 import org.bson.types.ObjectId;
@@ -34,6 +36,7 @@ import reactor.test.StepVerifier;
 import java.time.Instant;
 import java.util.UUID;
 
+import static org.mockito.Answers.RETURNS_SELF;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
@@ -89,7 +92,7 @@ class WorkOrderMongoRepositoryAdapterTest {
     @Test
     @DisplayName("findById maps the found document back to the domain aggregate")
     void findById() {
-        FindPublisher<WorkOrderDocument> publisher = mock(FindPublisher.class);
+        FindPublisher<WorkOrderDocument> publisher = mock(FindPublisher.class, RETURNS_SELF);
         when(mongoCollection.find(any(Bson.class))).thenReturn(publisher);
         when(publisher.first()).thenReturn(publisher);
         doAnswer(invocation -> {
@@ -106,7 +109,7 @@ class WorkOrderMongoRepositoryAdapterTest {
     @Test
     @DisplayName("findAllByOrganisationId applies the optional status and requesterId filters")
     void findAllByOrganisationId() {
-        FindPublisher<WorkOrderDocument> publisher = mock(FindPublisher.class);
+        FindPublisher<WorkOrderDocument> publisher = mock(FindPublisher.class, RETURNS_SELF);
         when(mongoCollection.find(any(Bson.class))).thenReturn(publisher);
         doAnswer(invocation -> {
             org.reactivestreams.Subscriber<WorkOrderDocument> subscriber = invocation.getArgument(0);
@@ -114,8 +117,8 @@ class WorkOrderMongoRepositoryAdapterTest {
             return null;
         }).when(publisher).subscribe(any());
 
-        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, WorkOrderStatus.REQUESTED, UUID.randomUUID())).expectNextCount(1).verifyComplete();
-        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, null, null)).expectNextCount(1).verifyComplete();
+        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, WorkOrderStatus.REQUESTED, UUID.randomUUID(), PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
+        StepVerifier.create(adapter.findAllByOrganisationId(organisationId, null, null, PageRequest.first()).flatMapIterable(Page::items)).expectNextCount(1).verifyComplete();
     }
 
     @Test

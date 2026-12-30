@@ -21,6 +21,7 @@ public class WorkOrderIndexes implements DeclaredIndexes {
     public List<IndexModel> indexes() {
         return List.of(
                 new IndexModel(Indexes.ascending("organisationId", "status", "requesterId"),
-                        new IndexOptions().name("organisationId_1_status_1_requesterId_1")));
+                        new IndexOptions().name("organisationId_1_status_1_requesterId_1")),
+                WorkOrderMongoRepositoryAdapter.NEWEST_FIRST.index("organisationId"));
     }
 }

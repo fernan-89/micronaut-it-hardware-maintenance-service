@@ -1,5 +1,9 @@
 package com.thinklab.infrastructure.adapter.out.persistence;
 
+import java.util.stream.Stream;
+import java.time.Duration;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import com.thinklab.kit.test.Containers;
 import com.mongodb.client.model.Filters;
 import com.mongodb.reactivestreams.client.MongoClient;
@@ -149,9 +153,9 @@ class WorkOrderPersistenceIT implements TestPropertyProvider {
         workOrders.updateStatus(fromB.getId(), WorkOrderStatus.CANCELLED,
                 audit("CANCELLED", WorkOrderStatus.REQUESTED, WorkOrderStatus.CANCELLED)).block();
 
-        assertEquals(Set.of(fromA.getId(), fromB.getId()), ids(workOrders.findAllByOrganisationId(organisation, null, null).collectList().block()));
-        assertEquals(Set.of(fromA.getId()), ids(workOrders.findAllByOrganisationId(organisation, null, requesterA).collectList().block()));
-        assertEquals(Set.of(fromB.getId()), ids(workOrders.findAllByOrganisationId(organisation, WorkOrderStatus.CANCELLED, null).collectList().block()));
+        assertEquals(Set.of(fromA.getId(), fromB.getId()), ids(workOrders.findAllByOrganisationId(organisation, null, null, PageRequest.first()).flatMapIterable(Page::items).collectList().block()));
+        assertEquals(Set.of(fromA.getId()), ids(workOrders.findAllByOrganisationId(organisation, null, requesterA, PageRequest.first()).flatMapIterable(Page::items).collectList().block()));
+        assertEquals(Set.of(fromB.getId()), ids(workOrders.findAllByOrganisationId(organisation, WorkOrderStatus.CANCELLED, null, PageRequest.first()).flatMapIterable(Page::items).collectList().block()));
     }
 
     @Test
@@ -186,5 +190,21 @@ class WorkOrderPersistenceIT implements TestPropertyProvider {
 
     private static Set<UUID> ids(List<WorkOrder> list) {
         return list.stream().map(WorkOrder::getId).collect(Collectors.toSet());
+    }
+
+    @Test
+    @DisplayName("the list comes in parts, newest first: what is created in between repeats nothing and leaves nothing out")
+    void workOrdersInParts() {
+        UUID organisation = UUID.randomUUID();
+        List<UUID> stored = Flux.range(0, 5).delayElements(Duration.ofMillis(5)).concatMap(i -> workOrders.create(newWorkOrder(organisation, UUID.randomUUID()))).map(WorkOrder::getId).collectList().block();
+
+        Page<WorkOrder> first = workOrders.findAllByOrganisationId(organisation, null, null, PageRequest.of(2, null)).block();
+        workOrders.create(newWorkOrder(organisation, UUID.randomUUID())).block();
+        Page<WorkOrder> second = workOrders.findAllByOrganisationId(organisation, null, null, PageRequest.of(2, first.next())).block();
+        Page<WorkOrder> last = workOrders.findAllByOrganisationId(organisation, null, null, PageRequest.of(2, second.next())).block();
+
+        List<UUID> read = Stream.of(first, second, last).flatMap(part -> part.items().stream()).map(WorkOrder::getId).toList();
+        assertEquals(stored.reversed(), read);
+        assertNull(last.next());
     }
 }

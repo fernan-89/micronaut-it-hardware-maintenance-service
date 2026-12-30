@@ -40,7 +40,15 @@ public final class WorkOrderMapper {
                 .filter(comment -> includeInternalComments || !comment.internal())
                 .map(WorkOrderMapper::toResponse)
                 .collect(Collectors.toList());
+        return toResponse(workOrder, comments);
+    }
 
+    /** One of a list: without its comments, which only the order itself brings. */
+    public static WorkOrderResponse toListed(WorkOrder workOrder) {
+        return toResponse(workOrder, null);
+    }
+
+    private static WorkOrderResponse toResponse(WorkOrder workOrder, List<CommentResponse> comments) {
         return new WorkOrderResponse(
                 workOrder.getId(),
                 workOrder.getOrganisationId(),
