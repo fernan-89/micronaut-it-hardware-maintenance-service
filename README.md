@@ -74,7 +74,7 @@ caller's own tickets and hides internal comments (ADR-032). There is no `DELETE`
 |---|---|
 | initiate | `POST /it-hardware-maintenance/v1/initiate` |
 | retrieve (single) | `GET /it-hardware-maintenance/v1/{id}/retrieve` |
-| retrieve (collection, filter `status`) | `GET /it-hardware-maintenance/v1/retrieve` |
+| retrieve (collection, filter `status`) | `GET /it-hardware-maintenance/v1/retrieve`: comes in parts, newest first, 100 at a time and at most 500 with `limit`, the address of the next one in the `Link` header (kit ADR-018); the comments come with the item, not with the list |
 | update | `PUT /it-hardware-maintenance/v1/{id}/update` |
 | triage | `PUT /it-hardware-maintenance/v1/{id}/triage` |
 | schedule | `PUT /it-hardware-maintenance/v1/{id}/schedule` |

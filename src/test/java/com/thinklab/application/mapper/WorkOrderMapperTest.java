@@ -42,7 +42,7 @@ class WorkOrderMapperTest {
     }
 
     @Test
-    @DisplayName("toResponse strips internal comments when includeInternalComments is false, keeps them otherwise")
+    @DisplayName("toResponse strips internal comments when includeInternalComments is false, keeps them otherwise; one of a list brings none")
     void toResponseCommentScoping() {
         WorkOrder workOrder = WorkOrder.createNew(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 "t", "s", WorkOrderType.CORRECTIVE, null, null, "op-1");
@@ -52,6 +52,7 @@ class WorkOrderMapperTest {
         assertEquals(1, WorkOrderMapper.toResponse(workOrder, false).comments().size());
         assertEquals(2, WorkOrderMapper.toResponse(workOrder, true).comments().size());
         assertTrue(WorkOrderMapper.toResponse(workOrder, false).comments().get(0).text().equals("visible note"));
+        assertNull(WorkOrderMapper.toListed(workOrder).comments());
     }
 
     @Test

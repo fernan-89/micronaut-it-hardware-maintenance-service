@@ -7,7 +7,8 @@ import com.thinklab.domain.model.WorkOrder.Priority;
 import com.thinklab.domain.model.WorkOrder.RmaDetails;
 import com.thinklab.domain.model.WorkOrder.WorkOrderAuditEntry;
 import com.thinklab.domain.model.WorkOrder.WorkOrderStatus;
-import reactor.core.publisher.Flux;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
@@ -33,8 +34,9 @@ public interface WorkOrderRepository {
      * Tenant-scoped listing. A {@code requesterId} filter is how the application layer enforces
      * self-service scoping for the {@code REQUESTER} role (only their own tickets) without leaking
      * that concern into this port's contract - it is just another optional filter here.
+     * One part of the list, newest first, without the audit trail and the comments of each.
      */
-    Flux<WorkOrder> findAllByOrganisationId(UUID organisationId, WorkOrderStatus status, UUID requesterId);
+    Mono<Page<WorkOrder>> findAllByOrganisationId(UUID organisationId, WorkOrderStatus status, UUID requesterId, PageRequest part);
 
     /**
      * Every {@code update*} and {@code add*} below is a <b>guarded write</b> (platform race audit): it applies only if the work order still has the status the

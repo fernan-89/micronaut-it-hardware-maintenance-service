@@ -4,10 +4,12 @@ import com.thinklab.application.dto.response.WorkOrderResponse;
 import com.thinklab.application.mapper.WorkOrderMapper;
 import com.thinklab.domain.model.WorkOrder.WorkOrderStatus;
 import com.thinklab.domain.repository.WorkOrderRepository;
+import com.thinklab.kit.page.Page;
+import com.thinklab.kit.page.PageRequest;
 import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.UUID;
 
@@ -30,13 +32,12 @@ public class RetrieveWorkOrdersUseCase {
         this.workOrderRepository = workOrderRepository;
     }
 
-    public Flux<WorkOrderResponse> execute(UUID organisationId, WorkOrderStatus status, String executor, String role) {
+    public Mono<Page<WorkOrderResponse>> execute(UUID organisationId, WorkOrderStatus status, String executor, String role, PageRequest part) {
         log.info("[USE CASE] Retrieving WorkOrders for organisation: {} status: {} role: {}", organisationId, status, role);
 
         UUID requesterFilter = REQUESTER_ROLE.equals(role) ? UUID.fromString(executor) : null;
-        boolean includeInternal = !REQUESTER_ROLE.equals(role);
 
-        return workOrderRepository.findAllByOrganisationId(organisationId, status, requesterFilter)
-                .map(workOrder -> WorkOrderMapper.toResponse(workOrder, includeInternal));
+        return workOrderRepository.findAllByOrganisationId(organisationId, status, requesterFilter, part)
+                .map(page -> page.map(WorkOrderMapper::toListed));
     }
 }

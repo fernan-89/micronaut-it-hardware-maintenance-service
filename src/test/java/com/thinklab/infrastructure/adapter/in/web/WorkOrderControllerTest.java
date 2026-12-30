@@ -26,6 +26,9 @@ import com.thinklab.application.usecase.UpdateWorkOrderUseCase;
 import com.thinklab.application.usecase.VendorReturnedUseCase;
 import com.thinklab.domain.model.WorkOrder.Priority;
 import com.thinklab.domain.model.WorkOrder.WorkOrderType;
+import com.thinklab.kit.page.Page;
+import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,10 +36,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -106,9 +109,9 @@ class WorkOrderControllerTest {
     @Test
     @DisplayName("retrieveAll delegates with the optional status filter")
     void retrieveAll() {
-        when(retrieveWorkOrdersUseCase.execute(any(), any(), eq(EXECUTOR), eq("OPERATOR"))).thenReturn(Flux.just(sampleResponse()));
+        when(retrieveWorkOrdersUseCase.execute(any(), any(), eq(EXECUTOR), eq("OPERATOR"), any())).thenReturn(Mono.just(new Page<>(List.of(sampleResponse()), null)));
 
-        var result = controller.retrieveAll(TENANT, EXECUTOR, "OPERATOR", null).block();
+        var result = controller.retrieveAll(HttpRequest.GET("/"), TENANT, EXECUTOR, "OPERATOR", null, null, null).map(HttpResponse::body).block();
         assertEquals(1, result.size());
     }
 
