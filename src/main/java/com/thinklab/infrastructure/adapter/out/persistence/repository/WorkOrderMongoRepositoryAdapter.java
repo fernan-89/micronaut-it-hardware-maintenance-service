@@ -108,7 +108,8 @@ public class WorkOrderMongoRepositoryAdapter implements WorkOrderRepository {
                 Updates.set(FIELD_UPDATED_AT, Instant.now()),
                 Updates.push(FIELD_AUDIT_TRAIL, AuditEntryDocument.fromDomain(auditEntry))
         );
-        return executeUpdate(id, auditEntry, update);
+        // Only reopening comes back to TRIAGED through here: it is no longer resolved (ADR-038).
+        return executeUpdate(id, auditEntry, status == WorkOrderStatus.TRIAGED ? Updates.combine(update, Updates.unset("resolvedAt")) : update);
     }
 
     @Override
@@ -152,6 +153,7 @@ public class WorkOrderMongoRepositoryAdapter implements WorkOrderRepository {
     public Mono<Void> updatePass(UUID id, String resolutionCode, WorkOrderStatus status, WorkOrderAuditEntry auditEntry) {
         Bson update = Updates.combine(
                 Updates.set("resolutionCode", resolutionCode),
+                Updates.set("resolvedAt", auditEntry.occurredAt()),
                 Updates.set("status", status.name()),
                 Updates.set(FIELD_UPDATED_AT, Instant.now()),
                 Updates.push(FIELD_AUDIT_TRAIL, AuditEntryDocument.fromDomain(auditEntry))
