@@ -140,12 +140,14 @@ class WorkOrderMongoRepositoryAdapterTest {
     }
 
     @Test
-    @DisplayName("updateTriage sets priority and both SLA due dates")
-    void updateTriage() {
+    @DisplayName("updateDeadlines sets the priority, both SLA due dates, their clock and the status together")
+    void updateDeadlines() {
+        WorkOrder triaged = WorkOrder.createNew(workOrderId, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "t", "s", WorkOrderType.CORRECTIVE, null, null, "op-1");
+        triaged.triage(Priority.P1, Instant.now(), Instant.now(), "op-1");
         when(mongoCollection.updateOne(any(Bson.class), any(Bson.class)))
                 .thenReturn(Mono.just(UpdateResult.acknowledged(1, 1L, null)));
 
-        StepVerifier.create(adapter.updateTriage(workOrderId, Priority.P1, Instant.now(), Instant.now(), WorkOrderStatus.TRIAGED, entry)).verifyComplete();
+        StepVerifier.create(adapter.updateDeadlines(triaged, entry)).verifyComplete();
     }
 
     @Test

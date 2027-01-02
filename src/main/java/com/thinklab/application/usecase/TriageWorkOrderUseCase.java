@@ -2,20 +2,18 @@ package com.thinklab.application.usecase;
 
 import com.thinklab.application.dto.request.TriageWorkOrderRequest;
 import com.thinklab.domain.exception.WorkOrderNotFoundException;
-import com.thinklab.domain.port.CalendarPort;
 import com.thinklab.domain.repository.WorkOrderRepository;
 import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Mono;
 
-import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Use Case for WorkOrder triage (BIAN Behavior Qualifier: {@code triage}). Computes the SLA due
- * dates from {@link CalendarPort} + the chosen {@link com.thinklab.domain.model.WorkOrder.Priority}
- * (ADR-033) before handing already-resolved {@link Instant}s to the pure domain method.
+ * Use Case for WorkOrder triage (BIAN Behavior Qualifier: {@code triage}). The deadlines come from the chosen
+ * {@link com.thinklab.domain.model.WorkOrder.Priority} and from the working time of the company ({@link WorkOrderDeadlines}, ADR-037), and are handed
+ * already worked out to the pure domain method.
  */
 @Singleton
 public class TriageWorkOrderUseCase {
@@ -23,11 +21,11 @@ public class TriageWorkOrderUseCase {
     private static final Logger log = LoggerFactory.getLogger(TriageWorkOrderUseCase.class);
 
     private final WorkOrderRepository workOrderRepository;
-    private final CalendarPort calendarPort;
+    private final WorkOrderDeadlines deadlines;
 
-    public TriageWorkOrderUseCase(WorkOrderRepository workOrderRepository, CalendarPort calendarPort) {
+    public TriageWorkOrderUseCase(WorkOrderRepository workOrderRepository, WorkOrderDeadlines deadlines) {
         this.workOrderRepository = workOrderRepository;
-        this.calendarPort = calendarPort;
+        this.deadlines = deadlines;
     }
 
     public Mono<Void> execute(UUID id, UUID organisationId, TriageWorkOrderRequest request, String executor) {
@@ -35,12 +33,6 @@ public class TriageWorkOrderUseCase {
 
         return workOrderRepository.findById(id, organisationId)
                 .switchIfEmpty(Mono.error(new WorkOrderNotFoundException(id)))
-                .flatMap(workOrder -> {
-                    Instant now = Instant.now();
-                    Instant responseDueAt = calendarPort.addBusinessDuration(now, request.priority().responseTarget());
-                    Instant resolutionDueAt = calendarPort.addBusinessDuration(now, request.priority().resolutionTarget());
-                    var entry = workOrder.triage(request.priority(), responseDueAt, resolutionDueAt, executor);
-                    return workOrderRepository.updateTriage(id, request.priority(), responseDueAt, resolutionDueAt, workOrder.getStatus(), entry);
-                });
+                .flatMap(workOrder -> deadlines.triage(workOrder, request.priority(), executor).flatMap(entry -> workOrderRepository.updateDeadlines(workOrder, entry)));
     }
 }

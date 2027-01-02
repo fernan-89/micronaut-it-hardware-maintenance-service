@@ -55,6 +55,7 @@ public class WorkOrder {
     private final List<Comment> comments;
     private Instant slaResponseDueAt;
     private Instant slaResolutionDueAt;
+    private SlaClock slaClock;
     private final Instant createdAt;
     private Instant updatedAt;
     private final List<WorkOrderAuditEntry> auditTrail;
@@ -156,6 +157,17 @@ public class WorkOrder {
         return record("UPDATED", executor, "Basic information updated.");
     }
 
+    /** The clock it was stored with; none for one from before there was a calendar (ADR-037). */
+    public WorkOrder withSlaClock(SlaClock stored) {
+        this.slaClock = stored;
+        return this;
+    }
+
+    /** The resolution deadline goes where the calendar says after the wait for the parts (ADR-037). Part of resuming, so it has no entry of its own. */
+    public void moveResolutionDueAt(Instant moved) {
+        this.slaResolutionDueAt = Objects.requireNonNull(moved, "The resolution deadline is mandatory.");
+    }
+
     /** Behavior Qualifier: {@code triage}. REQUESTED -&gt; TRIAGED. */
     public WorkOrderAuditEntry triage(Priority newPriority, Instant slaResponseDueAt, Instant slaResolutionDueAt, String executor) {
         requireStatus(WorkOrderStatus.REQUESTED);
@@ -192,13 +204,18 @@ public class WorkOrder {
     /** Behavior Qualifier: {@code control/await-parts}. IN_REPAIR -&gt; AWAITING_PARTS. */
     public WorkOrderAuditEntry awaitParts(String executor) {
         requireStatus(WorkOrderStatus.IN_REPAIR);
-        return transition(WorkOrderStatus.AWAITING_PARTS, "AWAITING_PARTS", executor, "Repair paused: awaiting parts.");
+        WorkOrderAuditEntry entry = transition(WorkOrderStatus.AWAITING_PARTS, "AWAITING_PARTS", executor, "Repair paused: awaiting parts.");
+        this.slaClock = slaClock == null ? null : slaClock.paused(entry.occurredAt());
+        return entry;
     }
 
     /** Behavior Qualifier: {@code control/resume}. AWAITING_PARTS -&gt; IN_REPAIR. */
     public WorkOrderAuditEntry resume(String executor) {
         requireStatus(WorkOrderStatus.AWAITING_PARTS);
-        return transition(WorkOrderStatus.IN_REPAIR, "REPAIR_RESUMED", executor, "Repair resumed: parts available.");
+        WorkOrderAuditEntry entry = transition(WorkOrderStatus.IN_REPAIR, "REPAIR_RESUMED", executor, "Repair resumed: parts available.");
+        // One that was waiting before there was a calendar has no clock that stopped.
+        this.slaClock = slaClock == null ? null : slaClock.resumed(entry.occurredAt());
+        return entry;
     }
 
     /** Behavior Qualifier: {@code control/vendor-returned}. ESCALATED_TO_VENDOR -&gt; IN_REPAIR. */
@@ -331,6 +348,8 @@ public class WorkOrder {
     public List<Comment> getComments() { return Collections.unmodifiableList(comments); }
     public Instant getSlaResponseDueAt() { return slaResponseDueAt; }
     public Instant getSlaResolutionDueAt() { return slaResolutionDueAt; }
+    /** None before the triage, and for one from before there was a calendar. */
+    public SlaClock getSlaClock() { return slaClock; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public List<WorkOrderAuditEntry> getAuditTrail() { return Collections.unmodifiableList(auditTrail); }

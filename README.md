@@ -39,11 +39,11 @@ WorkOrder {
   title, symptom, diagnosis?, resolutionCode?,
   type, priority?, status, location?, loanerAssetId?,
   parts[], laborMinutes, rma?, externalReference?, comments[],
-  slaResponseDueAt?, slaResolutionDueAt?, createdAt, updatedAt,
+  slaResponseDueAt?, slaResolutionDueAt?, slaPausedAt?, createdAt, updatedAt,
   auditTrail[ { occurredAt, action, executor, fromStatus?, toStatus, detail } ]
 }
 type:     CORRECTIVE | PREVENTIVE | WARRANTY_RMA | UPGRADE | DECOMMISSION_PREP
-priority: P1 | P2 | P3 | P4   (response/resolution SLA targets, ADR-033)
+priority: P1 | P2 | P3 | P4   (response/resolution SLA targets, in the working time of the company, ADR-037)
 ```
 
 ### Lifecycle (ADR-030)
@@ -126,6 +126,8 @@ docker build -t thinklab-it-hardware-maintenance-service:latest .
 | `MICRONAUT_SERVER_PORT` | `8085` | HTTP port |
 | `MONGODB_URI` | `mongodb://localhost:27017/thinklab_hardware_maintenance_db` | MongoDB connection |
 | `HASH_SERVICE_URL` | `http://localhost:8080` | Hash Token Registry base URL |
+| `CALENDAR_SLA_ENABLED` | `false` | Ask `calendar-sla-service` for the deadlines, and stop their clock while a repair waits for parts (ADR-037) |
+| `CALENDAR_SLA_SERVICE_URL` | `http://localhost:8117` | Calendar SLA base URL |
 | `THINKLAB_EVENTS_ENABLED` | `false` | Publish `repair-started`/`repair-completed` to NATS JetStream |
 | `THINKLAB_EVENTS_NATS_URL` | `nats://localhost:4222` | NATS connection, when events are enabled |
 
@@ -134,7 +136,7 @@ docker build -t thinklab-it-hardware-maintenance-service:latest .
 `docs/adr/`: 001 hexagonal reactive stack · 005 UUID identity sovereignty · 013 BIAN service domain
 conventions · 019 HTTP 409 for state conflicts · 030 lifecycle state machine (named actions) · 031
 parts as a sub-resource · 032 REQUESTER self-service scoping · 033 SLA behind a calendar port · 034
-Asset integration via events (best-effort outbox).
+Asset integration via events (best-effort outbox) · 037 deadlines in the working time of the company.
 
 ### Automated Tests
 

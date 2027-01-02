@@ -8,11 +8,11 @@ import com.thinklab.domain.exception.WorkOrderNotFoundException;
 import com.thinklab.domain.model.WorkOrder;
 import com.thinklab.domain.model.WorkOrder.Comment;
 import com.thinklab.domain.model.WorkOrder.Part;
-import com.thinklab.domain.model.WorkOrder.Priority;
 import com.thinklab.domain.model.WorkOrder.RmaDetails;
 import com.thinklab.domain.model.WorkOrder.WorkOrderAuditEntry;
 import com.thinklab.domain.model.WorkOrder.WorkOrderStatus;
 import com.thinklab.domain.repository.WorkOrderRepository;
+import com.thinklab.infrastructure.adapter.out.persistence.entity.SlaClockDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.WorkOrderDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.WorkOrderDocument.AuditEntryDocument;
 import com.thinklab.infrastructure.adapter.out.persistence.entity.WorkOrderDocument.CommentDocument;
@@ -112,17 +112,17 @@ public class WorkOrderMongoRepositoryAdapter implements WorkOrderRepository {
     }
 
     @Override
-    public Mono<Void> updateTriage(UUID id, Priority priority, Instant slaResponseDueAt, Instant slaResolutionDueAt,
-                                    WorkOrderStatus status, WorkOrderAuditEntry auditEntry) {
+    public Mono<Void> updateDeadlines(WorkOrder workOrder, WorkOrderAuditEntry auditEntry) {
         Bson update = Updates.combine(
-                Updates.set("priority", priority.name()),
-                Updates.set("slaResponseDueAt", slaResponseDueAt),
-                Updates.set("slaResolutionDueAt", slaResolutionDueAt),
-                Updates.set("status", status.name()),
+                Updates.set("priority", workOrder.getPriority().name()),
+                Updates.set("slaResponseDueAt", workOrder.getSlaResponseDueAt()),
+                Updates.set("slaResolutionDueAt", workOrder.getSlaResolutionDueAt()),
+                Updates.set("slaClock", SlaClockDocument.fromDomain(workOrder.getSlaClock())),
+                Updates.set("status", workOrder.getStatus().name()),
                 Updates.set(FIELD_UPDATED_AT, Instant.now()),
                 Updates.push(FIELD_AUDIT_TRAIL, AuditEntryDocument.fromDomain(auditEntry))
         );
-        return executeUpdate(id, auditEntry, update);
+        return executeUpdate(workOrder.getId(), auditEntry, update);
     }
 
     @Override

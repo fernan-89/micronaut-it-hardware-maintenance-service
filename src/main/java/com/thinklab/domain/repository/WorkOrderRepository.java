@@ -3,7 +3,6 @@ package com.thinklab.domain.repository;
 import com.thinklab.domain.model.WorkOrder;
 import com.thinklab.domain.model.WorkOrder.Comment;
 import com.thinklab.domain.model.WorkOrder.Part;
-import com.thinklab.domain.model.WorkOrder.Priority;
 import com.thinklab.domain.model.WorkOrder.RmaDetails;
 import com.thinklab.domain.model.WorkOrder.WorkOrderAuditEntry;
 import com.thinklab.domain.model.WorkOrder.WorkOrderStatus;
@@ -11,7 +10,6 @@ import com.thinklab.kit.page.Page;
 import com.thinklab.kit.page.PageRequest;
 import reactor.core.publisher.Mono;
 
-import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -45,11 +43,11 @@ public interface WorkOrderRepository {
      */
     Mono<Void> updateBasicInfo(UUID id, String title, String symptom, String location, UUID loanerAssetId, WorkOrderAuditEntry auditEntry);
 
-    /** Covers every status-only transition: schedule, start, await-parts, resume, fail, close, reopen, cancel. */
+    /** Covers every status-only transition: schedule, start, fail, close, reopen, cancel, and await-parts and resume without a clock. */
     Mono<Void> updateStatus(UUID id, WorkOrderStatus status, WorkOrderAuditEntry auditEntry);
 
-    Mono<Void> updateTriage(UUID id, Priority priority, Instant slaResponseDueAt, Instant slaResolutionDueAt,
-                             WorkOrderStatus status, WorkOrderAuditEntry auditEntry);
+    /** Covers every transition that touches the deadlines: triage, and await-parts and resume when they have a clock (ADR-037). Priority, deadlines, clock and status together. */
+    Mono<Void> updateDeadlines(WorkOrder workOrder, WorkOrderAuditEntry auditEntry);
 
     /** Covers both {@code control/escalate} and {@code control/vendor-returned} - both just set the RMA snapshot. */
     Mono<Void> updateRma(UUID id, RmaDetails rma, WorkOrderStatus status, WorkOrderAuditEntry auditEntry);
