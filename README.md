@@ -39,7 +39,7 @@ WorkOrder {
   title, symptom, diagnosis?, resolutionCode?,
   type, priority?, status, location?, loanerAssetId?,
   parts[], laborMinutes, rma?, externalReference?, comments[],
-  slaResponseDueAt?, slaResolutionDueAt?, slaPausedAt?, createdAt, updatedAt,
+  slaResponseDueAt?, slaResolutionDueAt?, slaPausedAt?, resolvedAt?, createdAt, updatedAt,
   auditTrail[ { occurredAt, action, executor, fromStatus?, toStatus, detail } ]
 }
 type:     CORRECTIVE | PREVENTIVE | WARRANTY_RMA | UPGRADE | DECOMMISSION_PREP
@@ -136,7 +136,7 @@ docker build -t thinklab-it-hardware-maintenance-service:latest .
 `docs/adr/`: 001 hexagonal reactive stack · 005 UUID identity sovereignty · 013 BIAN service domain
 conventions · 019 HTTP 409 for state conflicts · 030 lifecycle state machine (named actions) · 031
 parts as a sub-resource · 032 REQUESTER self-service scoping · 033 SLA behind a calendar port · 034
-Asset integration via events (best-effort outbox) · 037 deadlines in the working time of the company.
+Asset integration via events (best-effort outbox) · 037 deadlines in the working time of the company · 038 when it was resolved.
 
 ### Automated Tests
 

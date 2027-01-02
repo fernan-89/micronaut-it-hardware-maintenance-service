@@ -12,7 +12,8 @@ import java.util.UUID;
  *
  * <p>{@code comments} is already scoped by the use case before mapping: a REQUESTER-role caller never
  * sees a comment authored with {@code internal=true}. {@code slaPausedAt} is since when the clock of the deadlines
- * stands still because the repair waits for parts, or nothing while it runs (ADR-037).
+ * stands still because the repair waits for parts, or nothing while it runs (ADR-037). {@code resolvedAt} is when the
+ * quality check passed, to compare with {@code slaResolutionDueAt} (ADR-038).
  */
 @Serdeable
 public record WorkOrderResponse(
@@ -37,6 +38,7 @@ public record WorkOrderResponse(
         Instant slaResponseDueAt,
         Instant slaResolutionDueAt,
         Instant slaPausedAt,
+        Instant resolvedAt,
         Instant createdAt,
         Instant updatedAt
 ) {}

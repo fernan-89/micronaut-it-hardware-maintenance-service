@@ -154,8 +154,10 @@ class WorkOrderTest {
         assertEquals(WorkOrderStatus.RESOLVED, wo.getStatus());
         assertEquals("RC-DISPLAY-01", wo.getResolutionCode());
 
+        assertEquals(wo.getAuditTrail().getLast().occurredAt(), wo.getResolvedAt());
         wo.reopen(EXECUTOR);
         assertEquals(WorkOrderStatus.TRIAGED, wo.getStatus());
+        assertNull(wo.getResolvedAt());
 
         wo.escalateToVendor("Acme Repairs", "CASE-1", EXECUTOR);
         assertEquals(WorkOrderStatus.ESCALATED_TO_VENDOR, wo.getStatus());

@@ -84,7 +84,7 @@ class WorkOrderControllerTest {
     private WorkOrderResponse sampleResponse() {
         return new WorkOrderResponse(id, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "t", "s", null, null,
                 "CORRECTIVE", null, "REQUESTED", null, null, java.util.List.of(), 0, null, null, java.util.List.of(),
-                null, null, null, Instant.now(), Instant.now());
+                null, null, null, null, Instant.now(), Instant.now());
     }
 
     @Test

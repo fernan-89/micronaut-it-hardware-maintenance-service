@@ -137,6 +137,7 @@ class WorkOrderMongoRepositoryAdapterTest {
                 .thenReturn(Mono.just(UpdateResult.acknowledged(1, 1L, null)));
 
         StepVerifier.create(adapter.updateStatus(workOrderId, WorkOrderStatus.TRIAGED, entry)).verifyComplete();
+        StepVerifier.create(adapter.updateStatus(workOrderId, WorkOrderStatus.SCHEDULED, entry)).verifyComplete();
     }
 
     @Test

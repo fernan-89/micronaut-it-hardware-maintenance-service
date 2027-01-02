@@ -56,6 +56,7 @@ public class WorkOrder {
     private Instant slaResponseDueAt;
     private Instant slaResolutionDueAt;
     private SlaClock slaClock;
+    private Instant resolvedAt;
     private final Instant createdAt;
     private Instant updatedAt;
     private final List<WorkOrderAuditEntry> auditTrail;
@@ -163,6 +164,12 @@ public class WorkOrder {
         return this;
     }
 
+    /** When it was resolved, as it was stored; none for one that is not, or that was resolved before this was kept (ADR-038). */
+    public WorkOrder withResolvedAt(Instant stored) {
+        this.resolvedAt = stored;
+        return this;
+    }
+
     /** The resolution deadline goes where the calendar says after the wait for the parts (ADR-037). Part of resuming, so it has no entry of its own. */
     public void moveResolutionDueAt(Instant moved) {
         this.slaResolutionDueAt = Objects.requireNonNull(moved, "The resolution deadline is mandatory.");
@@ -240,7 +247,9 @@ public class WorkOrder {
     public WorkOrderAuditEntry pass(String newResolutionCode, String executor) {
         requireStatus(WorkOrderStatus.QUALITY_CHECK);
         this.resolutionCode = Objects.requireNonNull(newResolutionCode, "resolutionCode is mandatory to resolve a WorkOrder.");
-        return transition(WorkOrderStatus.RESOLVED, "QUALITY_CHECK_PASSED", executor, "Quality check passed.");
+        WorkOrderAuditEntry entry = transition(WorkOrderStatus.RESOLVED, "QUALITY_CHECK_PASSED", executor, "Quality check passed.");
+        this.resolvedAt = entry.occurredAt();
+        return entry;
     }
 
     /** Behavior Qualifier: {@code control/fail}. QUALITY_CHECK -&gt; IN_REPAIR. */
@@ -258,7 +267,9 @@ public class WorkOrder {
     /** Behavior Qualifier: {@code control/reopen}. RESOLVED -&gt; TRIAGED. */
     public WorkOrderAuditEntry reopen(String executor) {
         requireStatus(WorkOrderStatus.RESOLVED);
-        return transition(WorkOrderStatus.TRIAGED, "REOPENED", executor, "Reopened: requester disputed the resolution.");
+        WorkOrderAuditEntry entry = transition(WorkOrderStatus.TRIAGED, "REOPENED", executor, "Reopened: requester disputed the resolution.");
+        this.resolvedAt = null;
+        return entry;
     }
 
     /**
@@ -350,6 +361,7 @@ public class WorkOrder {
     public Instant getSlaResolutionDueAt() { return slaResolutionDueAt; }
     /** None before the triage, and for one from before there was a calendar. */
     public SlaClock getSlaClock() { return slaClock; }
+    public Instant getResolvedAt() { return resolvedAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public List<WorkOrderAuditEntry> getAuditTrail() { return Collections.unmodifiableList(auditTrail); }
