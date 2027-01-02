@@ -8,6 +8,7 @@ import com.thinklab.kit.test.Containers;
 import com.mongodb.client.model.Filters;
 import com.mongodb.reactivestreams.client.MongoClient;
 import com.thinklab.domain.exception.WorkOrderNotFoundException;
+import com.thinklab.domain.model.SlaClock;
 import com.thinklab.domain.model.WorkOrder;
 import com.thinklab.domain.model.WorkOrder.Comment;
 import com.thinklab.domain.model.WorkOrder.Part;
@@ -108,8 +109,8 @@ class WorkOrderPersistenceIT implements TestPropertyProvider {
                 audit("UPDATED", WorkOrderStatus.REQUESTED, WorkOrderStatus.REQUESTED)).block();
         Instant responseDue = Instant.now().plusSeconds(3600);
         Instant resolutionDue = Instant.now().plusSeconds(14400);
-        workOrders.updateTriage(id, Priority.P1, responseDue, resolutionDue, WorkOrderStatus.TRIAGED,
-                audit("TRIAGED", WorkOrderStatus.REQUESTED, WorkOrderStatus.TRIAGED)).block();
+        var triage = created.triage(Priority.P1, responseDue, resolutionDue, "op-1");
+        workOrders.updateDeadlines(created.withSlaClock(SlaClock.running(UUID.randomUUID()).paused(responseDue)), triage).block();
         workOrders.updateStatus(id, WorkOrderStatus.SCHEDULED, audit("SCHEDULED", WorkOrderStatus.TRIAGED, WorkOrderStatus.SCHEDULED)).block();
         workOrders.updateStatus(id, WorkOrderStatus.IN_REPAIR, audit("REPAIR_STARTED", WorkOrderStatus.SCHEDULED, WorkOrderStatus.IN_REPAIR)).block();
         RmaDetails rma = new RmaDetails("Acme", "CASE-1", Instant.now(), null);

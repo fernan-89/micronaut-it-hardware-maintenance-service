@@ -11,7 +11,8 @@ import java.util.UUID;
  * Isolation Pattern by preventing the pure Domain Model from bleeding out to the HTTP boundary.
  *
  * <p>{@code comments} is already scoped by the use case before mapping: a REQUESTER-role caller never
- * sees a comment authored with {@code internal=true}.
+ * sees a comment authored with {@code internal=true}. {@code slaPausedAt} is since when the clock of the deadlines
+ * stands still because the repair waits for parts, or nothing while it runs (ADR-037).
  */
 @Serdeable
 public record WorkOrderResponse(
@@ -35,6 +36,7 @@ public record WorkOrderResponse(
         List<CommentResponse> comments,
         Instant slaResponseDueAt,
         Instant slaResolutionDueAt,
+        Instant slaPausedAt,
         Instant createdAt,
         Instant updatedAt
 ) {}

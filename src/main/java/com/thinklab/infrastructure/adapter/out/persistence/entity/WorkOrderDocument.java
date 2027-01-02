@@ -47,6 +47,7 @@ public class WorkOrderDocument {
     private List<CommentDocument> comments = new ArrayList<>();
     private Instant slaResponseDueAt;
     private Instant slaResolutionDueAt;
+    private SlaClockDocument slaClock;
     private Instant createdAt;
     private Instant updatedAt;
     private List<AuditEntryDocument> auditTrail = new ArrayList<>();
@@ -91,6 +92,8 @@ public class WorkOrderDocument {
     public void setSlaResponseDueAt(Instant slaResponseDueAt) { this.slaResponseDueAt = slaResponseDueAt; }
     public Instant getSlaResolutionDueAt() { return slaResolutionDueAt; }
     public void setSlaResolutionDueAt(Instant slaResolutionDueAt) { this.slaResolutionDueAt = slaResolutionDueAt; }
+    public SlaClockDocument getSlaClock() { return slaClock; }
+    public void setSlaClock(SlaClockDocument slaClock) { this.slaClock = slaClock; }
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
@@ -172,6 +175,7 @@ public class WorkOrderDocument {
             doc.setComments(workOrder.getComments().stream().map(CommentDocument::fromDomain).collect(Collectors.toCollection(ArrayList::new)));
             doc.setSlaResponseDueAt(workOrder.getSlaResponseDueAt());
             doc.setSlaResolutionDueAt(workOrder.getSlaResolutionDueAt());
+            doc.setSlaClock(SlaClockDocument.fromDomain(workOrder.getSlaClock()));
             doc.setCreatedAt(workOrder.getCreatedAt());
             doc.setUpdatedAt(workOrder.getUpdatedAt());
             doc.setAuditTrail(workOrder.getAuditTrail().stream().map(AuditEntryDocument::fromDomain).collect(Collectors.toCollection(ArrayList::new)));
@@ -196,7 +200,7 @@ public class WorkOrderDocument {
                     doc.getExternalReference() != null ? doc.getExternalReference().toDomain() : null,
                     comments, doc.getSlaResponseDueAt(), doc.getSlaResolutionDueAt(),
                     doc.getCreatedAt(), doc.getUpdatedAt(), trail
-            );
+            ).withSlaClock(SlaClockDocument.toDomain(doc.getSlaClock()));
         }
     }
 }

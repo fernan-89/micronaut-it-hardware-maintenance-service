@@ -54,7 +54,7 @@ class TransitionRaceIT implements TestPropertyProvider {
     private WorkOrder triaged() {
         WorkOrder order = requested();
         var entry = order.triage(Priority.P3, Instant.now().plusSeconds(3600), Instant.now().plusSeconds(86400), EXECUTOR);
-        repository.updateTriage(order.getId(), Priority.P3, Instant.now().plusSeconds(3600), Instant.now().plusSeconds(86400), order.getStatus(), entry).block();
+        repository.updateDeadlines(order, entry).block();
         return order;
     }
 

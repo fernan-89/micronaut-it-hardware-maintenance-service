@@ -72,6 +72,7 @@ public final class WorkOrderMapper {
                 comments,
                 workOrder.getSlaResponseDueAt(),
                 workOrder.getSlaResolutionDueAt(),
+                workOrder.getSlaClock() == null ? null : workOrder.getSlaClock().pausedAt(),
                 workOrder.getCreatedAt(),
                 workOrder.getUpdatedAt()
         );
